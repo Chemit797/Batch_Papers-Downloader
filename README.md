@@ -224,7 +224,7 @@ papers/
 | 状态 | 含义 | 下一步 |
 |:---|:---|:---|
 | `pending` | 尚未处理 | 执行公开来源阶段 |
-| `oa_unavailable` | 公开来源没有返回有效 PDF | 询问或执行 Sci-Hub 阶段 |
+| `oa_unavailable` | 公开来源没有返回有效 PDF | 直接执行 Sci-Hub 阶段 |
 | `downloaded_oa` | 已从公开来源下载并验证 | 无需处理 |
 | `downloaded_scihub` | 已从 Sci-Hub 阶段下载并验证 | 无需处理 |
 | `awaiting_institution` | 前两个阶段失败 | 询问用户是否使用机构访问 |
