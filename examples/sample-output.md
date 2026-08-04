@@ -9,4 +9,4 @@ Summary
   unresolved: papers/unresolved-dois.txt
 ```
 
-The agent should then ask whether the user wants to try institution-authenticated access for the three unresolved papers. It must not report those papers as downloaded.
+The agent should then offer institution-authenticated access for the three unresolved papers. It must not report those papers as downloaded.

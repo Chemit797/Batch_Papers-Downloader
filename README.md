@@ -13,7 +13,7 @@
 这是一个用于批量获取学术论文 PDF 的 Agent Skill。用户提供一个或多个 DOI，或者提供包含 DOI 的 RIS、BibTeX、CSV、文本文件后，Skill 按固定顺序处理：
 
 ```text
-公开来源 → 用户授权的 Sci-Hub → 可选机构访问 → 人工处理
+公开来源 → Sci-Hub → 可选机构访问 → 人工处理
 ```
 
 四个阶段各自负责不同情况：
@@ -21,7 +21,7 @@
 | 阶段 | 方法 | 是否自动 | 说明 |
 |:---|:---|:---:|:---|
 | 1 | OpenAlex / Crossref / Unpaywall | ✅ | 优先查找公开、合法的 PDF 候选 |
-| 2 | Sci-Hub | ⚠️ 需授权 | 只处理公开来源失败的 DOI |
+| 2 | Sci-Hub | ✅ | 自动处理公开来源失败的 DOI |
 | 3 | 学校 VPN / CARSI / 机构代理 | ⚠️ 需用户操作 | 用户自行连接和登录，Skill 使用已认证浏览器 |
 | 4 | 人工获取 | 👤 | 图书馆传递、联系作者或其他人工渠道 |
 
@@ -34,7 +34,7 @@
 | 多种输入 | 从 DOI、RIS、BibTeX、CSV 和普通文本中提取 DOI |
 | DOI 清洗 | 去除 DOI URL 前缀、解码 URL 编码、保留合法旧式 DOI 标点 |
 | 公开来源优先 | 查询 OpenAlex、Crossref；提供邮箱时增加 Unpaywall |
-| Sci-Hub 兜底 | 显式授权后尝试镜像、解析 PDF 链接并限速 |
+| Sci-Hub 兜底 | 自动尝试镜像、解析 PDF 链接并限速 |
 | PDF 验证 | 检查 `%PDF-`、文件大小并计算 SHA-256 |
 | 断点续传 | 每篇处理后更新 `progress.json` 和 `progress.csv` |
 | 防止误报 | CAPTCHA、403、HTML 错误页和过小文件都不会计为成功 |
@@ -56,21 +56,14 @@
       找到 PDF       未找到 PDF
           │             │
           ▼             ▼
-   验证并保存      是否已授权 Sci-Hub？
+   验证并保存       直接尝试 Sci-Hub
                         │
                  ┌──────┴──────┐
                  │             │
-               是             否
+               成功            失败
                  │             │
                  ▼             ▼
-          尝试 Sci-Hub    等待用户决定
-                 │
-          ┌──────┴──────┐
-          │             │
-        成功            失败
-          │             │
-          ▼             ▼
-     验证并保存    询问是否使用机构访问
+            验证并保存    询问是否使用机构访问
                         │
                  VPN / CARSI / 手动
 ```
@@ -120,13 +113,13 @@ npm install
 
 直接描述任务即可：
 
-> 帮我下载 `papers.ris` 里的论文，先查公开来源，失败后可以使用 Sci-Hub。
+> 帮我下载 `papers.ris` 里的论文，先查公开来源，失败后继续使用 Sci-Hub。
 
 也可以只允许公开来源：
 
 > 帮我下载这些 DOI，只使用公开可访问的 PDF，不要使用 Sci-Hub。
 
-如果用户没有明确允许 Sci-Hub，Skill 会在公开来源处理完成后询问一次，不会静默启用。
+默认会在公开来源失败后继续执行 Sci-Hub。用户明确要求只使用公开来源时，才使用 `--no-scihub` 跳过该阶段。
 
 ### 输入格式
 
@@ -177,17 +170,15 @@ node scripts/download_papers.js \
 ```bash
 node scripts/download_papers.js \
   --output ./papers \
-  --stage scihub \
-  --allow-scihub
+  --stage scihub
 ```
 
-`--allow-scihub` 是必需的本次运行授权。需要更换镜像时：
+需要跳过 Sci-Hub 时使用 `--no-scihub`。需要更换镜像时：
 
 ```bash
 node scripts/download_papers.js \
   --output ./papers \
   --stage scihub \
-  --allow-scihub \
   --scihub-mirror https://example-mirror.invalid
 ```
 
@@ -195,7 +186,7 @@ node scripts/download_papers.js \
 
 ### 3. 使用机构访问
 
-Sci-Hub 阶段失败后，论文状态会变为 `awaiting_institution`。此时 Skill 会询问用户是否继续：
+Sci-Hub 阶段失败后，论文状态会变为 `awaiting_institution`。此时 Skill 会询问是否继续使用机构访问：
 
 1. 用户自己连接学校 VPN、CARSI 或机构代理。
 2. 用户自己在浏览器完成登录。
@@ -235,7 +226,7 @@ papers/
 | `pending` | 尚未处理 | 执行公开来源阶段 |
 | `oa_unavailable` | 公开来源没有返回有效 PDF | 询问或执行 Sci-Hub 阶段 |
 | `downloaded_oa` | 已从公开来源下载并验证 | 无需处理 |
-| `downloaded_scihub` | 已从用户授权的 Sci-Hub 阶段下载并验证 | 无需处理 |
+| `downloaded_scihub` | 已从 Sci-Hub 阶段下载并验证 | 无需处理 |
 | `awaiting_institution` | 前两个阶段失败 | 询问用户是否使用机构访问 |
 | `downloaded_vpn` | 机构访问 PDF 已验证并导入 | 无需处理 |
 | `downloaded_manual` | 人工获取的 PDF 已验证并导入 | 无需处理 |
@@ -304,7 +295,7 @@ Batch_Papers-Downloader/
 
 **Q：会自动使用 Sci-Hub 吗？**
 
-不会静默使用。用户需要在当前任务中明确允许，命令行也必须包含 `--allow-scihub`。
+会。公开来源没有返回有效 PDF 后，默认进入 Sci-Hub 阶段。只使用公开来源时，添加 `--no-scihub`。
 
 **Q：必须提供学校 VPN 账号吗？**
 

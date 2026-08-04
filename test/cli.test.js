@@ -4,12 +4,13 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { parseArgs, shouldRunOa, shouldRunScihub } = require('../scripts/download_papers');
 
-test('requires explicit Sci-Hub consent', () => {
+test('uses Sci-Hub by default and supports an explicit opt-out', () => {
+  assert.equal(parseArgs(['--stage', 'scihub']).allowScihub, true);
+  assert.equal(parseArgs(['--stage', 'all', '--no-scihub']).allowScihub, false);
   assert.throws(
-    () => parseArgs(['--stage', 'scihub']),
-    /explicit --allow-scihub consent/,
+    () => parseArgs(['--stage', 'scihub', '--no-scihub']),
+    /Sci-Hub is disabled/,
   );
-  assert.equal(parseArgs(['--stage', 'scihub', '--allow-scihub']).allowScihub, true);
 });
 
 test('selects records by deterministic stage status', () => {

@@ -26,7 +26,7 @@ const HELP = `Batch Papers Downloader
 Usage:
   node scripts/download_papers.js --input <file> [options]
   node scripts/download_papers.js --doi <doi> [options]
-  node scripts/download_papers.js --output <dir> --stage scihub --allow-scihub
+  node scripts/download_papers.js --output <dir> --stage scihub
   node scripts/download_papers.js --output <dir> --doi <doi> --import-file <pdf> --method vpn
 
 Inputs:
@@ -38,7 +38,7 @@ Stages:
   --stage oa                 Query public sources only (default)
   --stage scihub             Process public-source failures through Sci-Hub
   --stage all                Run public sources, then Sci-Hub
-  --allow-scihub             Required for scihub/all stages
+  --no-scihub                Skip the Sci-Hub fallback for this run
   --scihub-mirror <url>      Override/add a Sci-Hub mirror (repeatable)
 
 Public-source options:
@@ -66,7 +66,7 @@ function readOptionValue(argv, index, inlineValue) {
 
 function parseArgs(argv) {
   const options = {
-    allowScihub: false,
+    allowScihub: true,
     dois: [],
     email: '',
     help: false,
@@ -106,6 +106,10 @@ function parseArgs(argv) {
       options.allowScihub = true;
       continue;
     }
+    if (argument === '--no-scihub') {
+      options.allowScihub = false;
+      continue;
+    }
     if (argument === '--retry') {
       options.retry = true;
       continue;
@@ -130,8 +134,8 @@ function parseArgs(argv) {
     if (!Number.isFinite(options[key]) || options[key] < 0) throw new Error(`Invalid ${key}`);
   }
   if (!['oa', 'scihub', 'all'].includes(options.stage)) throw new Error(`Invalid stage: ${options.stage}`);
-  if (['scihub', 'all'].includes(options.stage) && !options.allowScihub) {
-    throw new Error('Sci-Hub requires explicit --allow-scihub consent for this run');
+  if (options.stage === 'scihub' && !options.allowScihub) {
+    throw new Error('Sci-Hub is disabled for this run; remove --no-scihub or use --stage oa');
   }
 
   return options;
@@ -319,7 +323,9 @@ async function main(argv = process.argv.slice(2)) {
   saveProgress(options.outputDir, progress);
 
   if (options.stage === 'oa' || options.stage === 'all') await runOaStage(progress, options);
-  if (options.stage === 'scihub' || options.stage === 'all') await runScihubStage(progress, options);
+  if ((options.stage === 'scihub' || options.stage === 'all') && options.allowScihub) {
+    await runScihubStage(progress, options);
+  }
   printSummary(progress, options.outputDir);
 }
 

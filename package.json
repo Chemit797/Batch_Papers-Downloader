@@ -2,7 +2,7 @@
   "name": "batch-papers-downloader",
   "version": "2.0.0",
   "private": true,
-  "description": "Batch academic PDF resolver for public sources with optional Sci-Hub fallback",
+  "description": "Batch academic PDF resolver with public-source and Sci-Hub fallback stages",
   "license": "MIT",
   "type": "commonjs",
   "engines": {

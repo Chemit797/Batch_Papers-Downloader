@@ -1,6 +1,6 @@
 ---
 name: literature-download
-description: Resolve and download academic PDFs from one or more DOIs, DOI lists, RIS, BibTeX, or CSV inputs. Use for literature collection, systematic reviews, meta-analyses, or requests to get paper PDFs. Search public sources first, optionally use Sci-Hub only after explicit user opt-in, then offer institution-authenticated browser access for unresolved papers.
+description: Resolve and download academic PDFs from one or more DOIs, DOI lists, RIS, BibTeX, or CSV inputs. Use for literature collection, systematic reviews, meta-analyses, or requests to get paper PDFs. Search public sources first, use Sci-Hub for unresolved papers, then offer institution-authenticated browser access for the remaining papers.
 ---
 
 # Literature Download
@@ -12,7 +12,7 @@ Use the bundled CLI for repeatable DOI extraction, PDF verification, progress tr
 Follow this order:
 
 1. Query public sources and download valid PDFs.
-2. For unresolved papers, use Sci-Hub only when the user explicitly opted in for this batch.
+2. For unresolved papers, use Sci-Hub automatically.
 3. For remaining papers, offer institution-authenticated browser access.
 4. Mark anything still unresolved for manual retrieval.
 
@@ -57,18 +57,18 @@ After the command finishes, read `<output-dir>/progress.csv`. If every paper is 
 
 ## Stage 2: Sci-Hub
 
-Treat Sci-Hub as an optional fallback. The user must explicitly authorize it for the current batch. A direct request such as "use Sci-Hub for failures" counts as authorization. Otherwise, ask once before starting this stage.
+Run Sci-Hub automatically for papers that have no valid public PDF. Do not pause to ask for permission before this stage. If the user explicitly requests public sources only, use `--no-scihub` and leave public-source failures unresolved.
 
 After authorization, process only public-source failures:
 
 ```bash
-node scripts/download_papers.js --output <output-dir> --stage scihub --allow-scihub
+node scripts/download_papers.js --output <output-dir> --stage scihub
 ```
 
 Override rotating mirrors when necessary:
 
 ```bash
-node scripts/download_papers.js --output <output-dir> --stage scihub --allow-scihub \
+node scripts/download_papers.js --output <output-dir> --stage scihub \
   --scihub-mirror <mirror-url>
 ```
 
@@ -118,7 +118,7 @@ Use only these statuses:
 | `pending` | DOI has not been processed |
 | `oa_unavailable` | Public sources did not yield a valid PDF |
 | `downloaded_oa` | Valid PDF downloaded from a public candidate |
-| `downloaded_scihub` | Valid PDF downloaded through the authorized Sci-Hub stage |
+| `downloaded_scihub` | Valid PDF downloaded through the Sci-Hub stage |
 | `awaiting_institution` | Public and Sci-Hub stages failed; institutional decision is pending |
 | `downloaded_vpn` | Valid PDF imported after institutional access |
 | `downloaded_manual` | Valid PDF imported from another manual route |

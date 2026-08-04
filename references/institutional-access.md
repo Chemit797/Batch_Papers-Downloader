@@ -1,6 +1,6 @@
 # Institutional Access
 
-Use this reference only after public and user-authorized Sci-Hub stages leave unresolved papers.
+Use this reference only after public and Sci-Hub stages leave unresolved papers.
 
 ## Session Rules
 
