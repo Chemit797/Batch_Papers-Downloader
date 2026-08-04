@@ -1,0 +1,18 @@
+{
+  "name": "batch-papers-downloader",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Batch academic PDF resolver for public sources with optional Sci-Hub fallback",
+  "license": "MIT",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "check": "node --check scripts/download_papers.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "cheerio": "1.0.0"
+  }
+}

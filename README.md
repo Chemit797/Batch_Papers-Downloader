@@ -1,180 +1,97 @@
-# 📚 Batch Papers Downloader
+# Batch Papers Downloader
 
-> Claude Code Skill — 批量下载学术论文PDF的多层级自动化工作流
+一个面向 Claude Code 和 Codex 的文献批量下载 Skill。输入 DOI、RIS、BibTeX 或 CSV 后，按以下顺序处理：
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Claude Code Skill](https://img.shields.io/badge/Claude%20Code-Skill-blue)](https://claude.ai/code)
-
-## 是什么？
-
-这是一个给 **Claude Code** 用的 Skill。告诉 Claude 你的论文列表（RIS/BibTeX/DOI清单），它自动用 **4层级降策略** 批量下载PDF：
-
-```
-公开OA直链 (30-40%) → Sci-Hub (50-60%) → 机构VPN浏览器 (5-10%) → 手动兜底 (1-5%)
+```text
+公开来源 -> 用户授权的 Sci-Hub -> 可选机构访问 -> 人工处理
 ```
 
-## 真实战绩
-
-| 项目 | 结果 |
-|:---|---|
-| 主题 | 代谢工程文献综述（某微生物合成方向） |
-| 目标 | 94 篇 RIS 列表 |
-| 实际下载 | **119 篇** PDF |
-| 成功率 | **96.7%** |
-| 缺失 | 仅 4 篇（均因 DOI 畸形或来源特殊） |
+公开来源阶段查询 OpenAlex、Crossref，以及用户提供 API 联系邮箱时的 Unpaywall。每个下载结果都必须通过 PDF 文件头和大小检查。
 
 ## 安装
 
-### 方式一：Claude Code 一键安装
+安装完整仓库，而不是只复制 `SKILL.md`，因为 Skill 会调用仓库内的脚本。
 
-在 Claude Code 中运行：
-
-```
-/claude-skill install Chemit797/Batch_Papers-Downloader
-```
-
-### 方式二：手动安装
+Claude Code：
 
 ```bash
-# 下载 SKILL.md 到 Claude Code skills 目录
-mkdir -p ~/.claude/skills/literature-download
-curl -o ~/.claude/skills/literature-download/SKILL.md \
-  https://raw.githubusercontent.com/Chemit797/Batch_Papers-Downloader/main/SKILL.md
+git clone https://github.com/Chemit797/Batch_Papers-Downloader.git \
+  ~/.claude/skills/literature-download
+cd ~/.claude/skills/literature-download
+npm install
 ```
 
-### 方式三：项目级安装
+Codex：
 
 ```bash
-# 放到项目根目录（仅当前项目可用）
-mkdir -p .claude/skills
-cp SKILL.md .claude/skills/literature-download.md
+git clone https://github.com/Chemit797/Batch_Papers-Downloader.git \
+  ~/.codex/skills/literature-download
+cd ~/.codex/skills/literature-download
+npm install
 ```
+
+需要 Node.js 20 或更高版本。
 
 ## 使用
 
-### 基本用法
+在支持 Skill 的 Agent 中说：
 
-在 Claude Code 对话中直接说：
+> 下载 `papers.ris` 中的论文，公开来源失败后可以使用 Sci-Hub。
 
-> "帮我把这个 RIS 文件里的论文全部下载下来"
+也可以直接运行公开来源阶段：
 
-或者显式调用：
-
-> `/literature-download 下载 papers.ris 中的所有论文`
-
-### 输入格式支持
-
-| 格式 | 来源 |
-|:---|:---|
-| `.ris` | PubMed, Web of Science, Scopus, EndNote |
-| `.bib` | Zotero, Mendeley, Google Scholar |
-| CSV | 自建列表 `num, doi, title` |
-| 纯文本 | 每行一个 DOI |
-
-### 工作流示例
-
-```
-用户: 帮我把 literature.ris 里的论文全部下载
-
-Claude:
-  📋 Phase 0: 扫描 RIS → 清理 DOI → 生成 progress.csv (94 篇)
-  📊 Phase 1: OpenAlex 查询 → 28 篇 Gold OA 直接下载 ✅
-  🏴‍☠️ Phase 2: Sci-Hub → 55 篇下载 ✅ (累计 83/94)
-  🔐 Phase 3: VPN + 浏览器 → 7 篇下载 ✅ (累计 90/94)
-  📄 Phase 4: 手动 → 2 篇中文期刊 ✅
-  ❌ 最终失败: 2 篇 (DOI 畸形)
-
-  ✅ 92/94 (97.9%) 下载成功
-  📁 所有 PDF 保存在 ./papers/
-  📋 详细状态见 progress.csv
+```bash
+node scripts/download_papers.js \
+  --input papers.ris \
+  --output ./papers \
+  --stage oa
 ```
 
-## 前置依赖
+对公开来源失败的论文启用 Sci-Hub：
 
-### Tier 1 & 2 (无需额外配置)
-- ✅ 开箱即用 — Claude 的网络访问能力
-
-### Tier 3 (可选 — 需要时才会用到)
-- 🔑 机构 VPN 连接（如 CARSI、校内VPN）
-- 🌐 Chrome 浏览器开启远程调试: `chrome --remote-debugging-port=9222`
-- 🔌 Node.js + Playwright (`npm install playwright`)
-
-Claude 会在需要的时候提示你配置。
-
-## 文件说明
-
-```
-Batch_Papers-Downloader/
-├── SKILL.md                       # 🔧 给 Claude 看的执行指令
-├── README.md                      # 📖 你正在读的这个文件
-├── templates/
-│   ├── progress.csv               # 📋 CSV 状态追踪模板
-│   └── doi_list.txt               # 📝 纯 DOI 列表示例
-├── examples/
-│   └── sample-output.md           # 📊 下载完成后的输出示例
-└── docs/
-    └── WORKFLOW_LESSONS.md        # 🧠 完整经验总结（方法论）
+```bash
+node scripts/download_papers.js \
+  --output ./papers \
+  --stage scihub \
+  --allow-scihub
 ```
 
-## 为什么是 4 层？
+`--allow-scihub` 是必需的显式开关。可使用多个 `--scihub-mirror <url>` 覆盖默认镜像。
 
-| 层级 | 方法 | 速度 | 成本 | 覆盖 |
-|:---|:---|:---|:---|:---|
-| 1 | OpenAlex OA | ⚡ 秒级 | 免费 | 30-40% |
-| 2 | Sci-Hub | 🏃 几秒 | 免费 | 再加 50-60% |
-| 3 | VPN + Playwright | 🐢 分钟级 | 需VPN | 再加 5-10% |
-| 4 | 手动 | 🧑 不定 | 看情况 | 最后 1-5% |
+## 机构访问
 
-**顺序不能乱** — 先用免费快速的，把昂贵的留到最后。
+Sci-Hub 失败后，Skill 会询问是否使用机构访问。用户应自己连接 VPN 并在浏览器完成登录；Skill 不应索取或保存账号、密码、Cookie 或令牌。
 
-## 出版商兼容性
+机构下载完成后，将 PDF 导入统一进度：
 
-| 出版商 | DOI 前缀 | OA 策略 | 最佳下载方式 |
-|:---|:---|:---|:---|
-| MDPI | `10.3390` | 全 Gold | OpenAlex 直链 |
-| Frontiers | `10.3389` | 全 Gold | OpenAlex 直链 |
-| PLOS | `10.1371` | 全 Gold | OpenAlex 直链 |
-| BMC/SpringerOpen | `10.1186` | 全 Gold | OpenAlex 直链 |
-| Nature | `10.1038` | 混合 | Sci-Hub |
-| Springer | `10.1007` | 混合 | Sci-Hub |
-| Elsevier | `10.1016` | 混合 | Sci-Hub |
-| Wiley | `10.1002` | 混合 | Sci-Hub |
-| ACS | `10.1021` | 闭源 | Sci-Hub |
-| ASM | `10.1128` | 2年Green OA | OpenAlex PMC |
-| Oxford | `10.1093` | 混合 | Sci-Hub |
-| PNAS | `10.1073` | 混合 | Sci-Hub |
-| 中文期刊 | `10.13345`等 | 闭源 | 手动（CNKI） |
+```bash
+node scripts/download_papers.js \
+  --output ./papers \
+  --doi 10.xxxx/example \
+  --import-file ./downloaded.pdf \
+  --method vpn
+```
 
-## 常见问题
+## 输出
 
-**Q: 会不会有版权问题？**
+输出目录包含：
 
-本工具针对个人学术研究用途。OpenAlex OA 来源完全合法。Sci-Hub 和 VPN 方式请遵守所在机构的政策。
+- `*.pdf`：验证通过的论文
+- `progress.json`：断点续传状态
+- `progress.csv`：便于查看的状态表
+- `unresolved-dois.txt`：尚未下载的 DOI
 
-**Q: VPN 必须吗？**
+状态包括 `pending`、`oa_unavailable`、`downloaded_oa`、`downloaded_scihub`、`awaiting_institution`、`downloaded_vpn` 和 `downloaded_manual`。
 
-不。Tier 1 + Tier 2 通常能覆盖 80-90% 的论文。只有当你需要 100% 覆盖时才用 Tier 3。
+## 验证
 
-**Q: 支持中文论文吗？**
+```bash
+npm test
+npm run check
+```
 
-OpenAlex 和 Sci-Hub 对中文论文覆盖较差。中文期刊建议手动从 CNKI/万方下载。
+Sci-Hub 和机构访问的可用性会因地区、镜像、订阅和站点策略变化。使用者应自行确认适用的法律、机构政策和访问权限。
 
-**Q: 如何恢复中断的下载？**
+## License
 
-Claude 会自动检测已下载的 PDF 和 `progress.csv`，从中断处继续，不会重复下载。
-
-## 贡献
-
-欢迎提 Issue 和 PR！特别是：
-
-- 🐛 新增出版商 CSS 选择器
-- 🌐 Sci-Hub 可用域名更新
-- 📊 新数据源的适配（Crossref, Semantic Scholar）
-
-## 许可证
-
-MIT © [Chemit797](https://github.com/Chemit797)
-
----
-
-🤖 基于 Claude Code Skill 架构构建 · 实战验证于 119 篇论文批量下载
+MIT

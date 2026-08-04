@@ -1,4 +1,1 @@
-num,status,title,doi,sanitized_doi,method,note
-1,pending,"Author One, Author Two. A study on metabolic engineering for improved production in Escherichia coli. Nature Biotechnology. 2020","10.1038/example001","10.1038/example001",,
-2,pending,"Author Three, Author Four. Engineering the biosynthesis pathway in Escherichia coli enhances target compound production. Biotechnology and Bioengineering. 2021","10.1002/example.doi.with.special.chars","10.1002/example.doi.with.special.chars",,"DOI contains special characters - URL-encoded before use"
-3,pending,"Author Five et al.. Identifying gene targets for the metabolic engineering of biosynthesis in Escherichia coli. Metabolic Engineering. 2022","10.1016/j.ymben.2022.01.001","10.1016/j.ymben.2022.01.001",,
+"num","status","title","doi","method","source_url","filename","bytes","sha256","note"

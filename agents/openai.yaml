@@ -1,0 +1,4 @@
+interface:
+  display_name: "Literature Download"
+  short_description: "Resolve and batch-download academic PDFs by DOI"
+  default_prompt: "Use $literature-download to download papers from my DOI list and track unresolved items."
