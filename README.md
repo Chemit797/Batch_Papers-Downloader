@@ -1,3 +1,5 @@
+
+
 # 📚 Batch Papers Downloader
 
 > Claude Code / Codex Skill — 从 DOI、RIS、BibTeX 或 CSV 批量查找、下载并验证学术论文 PDF
@@ -164,6 +166,8 @@ node scripts/download_papers.js \
 ```
 
 ### 2. 尝试 Sci-Hub
+
+也可以将 `--stage oa` 改为 `--stage all`，在同一次命令中先查询公开来源再运行 Sci-Hub。
 
 公开来源阶段完成后，对 `oa_unavailable` 项目继续处理：
 
